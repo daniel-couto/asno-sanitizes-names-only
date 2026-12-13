@@ -48,3 +48,7 @@ Os executáveis de laboratório/fault workers não são destinados à distribui�
 ## Licenças
 
 Código próprio: [MIT](LICENSE). Dependências e identidade visual: [licenciamento](LICENSING.md). A imagem atual é o asno sem rédea. Não há endosso ou integração oficial com PowerToys/PowerRename. Certificados, credenciais, dados locais e ferramentas baixadas não fazem parte da exportação pública.
+
+## Guia do aplicativo
+
+[Apresentação e funcionamento](https://danielcouto.dev.br/asno/) · [Documentação](documentation/index.rst). Fontes preparados para Read the Docs; o endereço hospedado será acrescentado após a primeira publicação confirmada.
