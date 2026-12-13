@@ -51,4 +51,4 @@ Código próprio: [MIT](LICENSE). Dependências e identidade visual: [licenciame
 
 ## Guia do aplicativo
 
-[Apresentação e funcionamento](https://danielcouto.dev.br/asno/) · [Documentação](documentation/index.rst). Fontes preparados para Read the Docs; o endereço hospedado será acrescentado após a primeira publicação confirmada.
+[Apresentação e funcionamento](https://danielcouto.dev.br/asno/) · [Guia no Read the Docs](https://asno-sanitize-names-only.readthedocs.io/pt-br/latest/) · [Fontes da documentação](documentation/index.rst).
