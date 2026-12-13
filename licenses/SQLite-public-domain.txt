@@ -1,0 +1,2 @@
+SQLite is public-domain software. Source and licensing: https://www.sqlite.org/copyright.html
+The bundled SQLite version is 3.54.1; no SQLite loadable extension mechanism is enabled.

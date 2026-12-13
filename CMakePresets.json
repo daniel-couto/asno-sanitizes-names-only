@@ -1,0 +1,9 @@
+{
+  "version": 6,
+  "configurePresets": [
+    { "name": "msvc-x64", "displayName": "MSVC x64", "generator": "Visual Studio 17 2022", "architecture": "x64", "binaryDir": "${sourceDir}/build/msvc-x64", "cacheVariables": { "BUILD_TESTING": "ON" } },
+    { "name": "llvm-portable", "displayName": "Portable LLVM-MinGW", "generator": "Ninja", "binaryDir": "${sourceDir}/build/cmake-llvm", "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "CMAKE_C_COMPILER": "${sourceDir}/.tools/llvm-mingw-20261117-ucrt-x86_64/bin/clang.exe", "CMAKE_CXX_COMPILER": "${sourceDir}/.tools/llvm-mingw-20261117-ucrt-x86_64/bin/clang++.exe", "BUILD_TESTING": "ON" } }
+  ],
+  "buildPresets": [ { "name": "msvc-x64", "configurePreset": "msvc-x64", "configuration": "Release" }, { "name": "llvm-portable", "configurePreset": "llvm-portable" } ],
+  "testPresets": [ { "name": "msvc-x64", "configurePreset": "msvc-x64", "configuration": "Release", "output": { "outputOnFailure": true } }, { "name": "llvm-portable", "configurePreset": "llvm-portable", "output": { "outputOnFailure": true } } ]
+}

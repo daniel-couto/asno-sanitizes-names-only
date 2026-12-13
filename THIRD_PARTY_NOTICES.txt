@@ -1,0 +1,10 @@
+ASNO development preview 0.3.1
+nlohmann/json 3.12.0 — MIT; see licenses/nlohmann-json-LICENSE.MIT.
+SQLite 3.54.1 — public domain.
+RE2 2025-11-05 — BSD; Abseil 20260817.0 — Apache 2.0; see licenses/.
+WinUI package includes Windows App SDK 2.7.0 and .NET runtime assets; see licenses/nuget/ and licenses/dotnet/.
+LLVM libc++/compiler runtimes — Apache 2.0 with LLVM exceptions; see licenses/.
+MinGW-w64 runtime — see licenses/COPYING*.
+ICU is supplied by Windows and is not redistributed in this archive.
+GoogleTest, compilers, Python, CMake and test fault workers are development-only and are not shipped.
+No PowerToys code, logo, binary or endorsement is included.

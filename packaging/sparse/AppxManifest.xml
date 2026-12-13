@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Packaging source only. Requires Windows SDK MakeAppx, matching signing identity,
+     generated Assets and installation with the external location of the native binaries. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+         xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+         xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
+         xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap10 desktop4 desktop5 com rescap">
+  <Identity Name="ASNO.ContextMenu.Development" Publisher="CN=ASNO.Development" Version="0.3.2.0" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>Asno - Sanitize Names Only</DisplayName><PublisherDisplayName>Asno</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo><uap10:AllowExternalContent>true</uap10:AllowExternalContent>
+  </Properties>
+  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26300.0"/></Dependencies>
+  <Resources><Resource Language="pt-BR"/></Resources>
+  <Applications>
+    <Application Id="ASNO" Executable="ASNO.Desktop.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Asno - Sanitize Names Only" Description="Stubborn by design. Safe by default." BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png"/>
+      <Extensions>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer><com:SurrogateServer DisplayName="ASNO context menu">
+            <com:Class Id="8D8B99B7-E86F-4C2D-97E4-912FD75D6806" Path="ASNO.Shell.dll" ThreadingModel="STA"/>
+          </com:SurrogateServer></com:ComServer>
+        </com:Extension>
+        <desktop4:Extension Category="windows.fileExplorerContextMenus">
+          <desktop4:FileExplorerContextMenus>
+            <desktop5:ItemType Type="*"><desktop5:Verb Id="ASNOPreview" Clsid="8D8B99B7-E86F-4C2D-97E4-912FD75D6806"/></desktop5:ItemType>
+            <desktop5:ItemType Type="Directory"><desktop5:Verb Id="ASNOPreviewFolder" Clsid="8D8B99B7-E86F-4C2D-97E4-912FD75D6806"/></desktop5:ItemType>
+          </desktop4:FileExplorerContextMenus>
+        </desktop4:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
+</Package>

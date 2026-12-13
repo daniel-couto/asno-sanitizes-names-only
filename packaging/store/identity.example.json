@@ -1,0 +1,6 @@
+{
+  "name": "COPY_IDENTITY_NAME_FROM_PARTNER_CENTER",
+  "publisher": "CN=COPY_IDENTITY_PUBLISHER_FROM_PARTNER_CENTER",
+  "publisher_display_name": "COPY_PUBLISHER_DISPLAY_NAME_FROM_PARTNER_CENTER",
+  "display_name": "Asno - Sanitize Names Only"
+}

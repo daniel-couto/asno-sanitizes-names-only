@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "id": "portugues-legivel",
+  "revision": 1,
+  "name": "Portugues legivel",
+  "description": "Normaliza nomes com previa e recuperacao.",
+  "scope": {
+    "files": true,
+    "directories": true,
+    "rename_selected_directories": false,
+    "include_directory_contents": true,
+    "recursive": true,
+    "combine_selected_roots": false,
+    "follow_reparse_points": false
+  },
+  "normalization": {
+    "order_mode": "manual",
+    "source_preset": {
+      "id": "pt-readable",
+      "version": 1
+    },
+    "extension_policy": "preserve_lowercase",
+    "unknown_character_policy": "preserve",
+    "rules": [
+      {
+        "id": "strip_diacritics",
+        "params": {
+          "policy": "latin"
+        }
+      },
+      {
+        "id": "lowercase",
+        "params": {
+          "locale": "invariant"
+        }
+      },
+      {
+        "id": "punctuation",
+        "params": {
+          "policy": "pt-readable-v1"
+        }
+      },
+      {
+        "id": "collapse_whitespace",
+        "params": {}
+      },
+      {
+        "id": "trim_whitespace",
+        "params": {}
+      },
+      {
+        "id": "spaces_to_separator",
+        "params": {
+          "separator": "-"
+        }
+      },
+      {
+        "id": "collapse_separator",
+        "params": {
+          "separator": "-"
+        }
+      },
+      {
+        "id": "trim_separator",
+        "params": {
+          "separator": "-"
+        }
+      },
+      {
+        "id": "unicode_normalize",
+        "params": {
+          "form": "NFC"
+        }
+      }
+    ]
+  },
+  "conflicts": {
+    "same_destination": "preserve_all_with_suffix",
+    "compare_exact_on_collision": true,
+    "same_stem_different_extensions": false,
+    "directory_collision": "suffix_directory",
+    "suffix": {
+      "kind": "short_hash",
+      "initial_hex_length": 10,
+      "expand_on_collision": true,
+      "append_similarity": false
+    }
+  },
+  "duplicates": {
+    "enabled": false,
+    "scope": "selected_tree",
+    "include_different_extensions": false,
+    "verify_byte_for_byte": true,
+    "require_metadata_compatibility": true,
+    "action": "suggest",
+    "keeper_policy": "protected_then_preferred_root_then_stable_path"
+  },
+  "similarity": {
+    "names": {
+      "enabled": false,
+      "metric": "normalized_levenshtein",
+      "threshold": 0.9,
+      "preserve_numeric_tokens": true
+    },
+    "content": {
+      "enabled": false,
+      "comparators": []
+    }
+  },
+  "cleanup": {
+    "enabled": false,
+    "match_target": "original_filename",
+    "case_sensitive": false,
+    "comparison_normalization": "NFC",
+    "unwanted_extensions": [
+      ".tmp"
+    ],
+    "unwanted_substrings": [],
+    "protected_substrings": [],
+    "protected_paths": [],
+    "protect_from_deduplication": true,
+    "action": "quarantine"
+  },
+  "execution": {
+    "mode": "preview_then_confirm",
+    "permanent_delete": false,
+    "on_error": "stop_dependent_operations",
+    "quarantine": {
+      "enabled": true,
+      "require_same_volume": true,
+      "automatic_purge": false
+    }
+  },
+  "report": {
+    "enabled": true,
+    "format": "txt",
+    "verbosity": "decisions",
+    "destination": "selection_locations",
+    "include_content_snippets": false
+  }
+}

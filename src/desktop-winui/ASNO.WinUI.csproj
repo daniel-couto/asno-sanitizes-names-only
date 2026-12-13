@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>ASNO.Desktop</AssemblyName>
+    <Version>0.3.2</Version>
+    <ApplicationIcon>../../packaging/assets/asno.ico</ApplicationIcon>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <BaseOutputPath>../../build/winui-build/</BaseOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(AsnoStore)' == 'true'">
+    <BaseOutputPath>../../build/winui-store-build/</BaseOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(AsnoUiTest)' == 'true'">
+    <AssemblyName>ASNO.UI.WinUI.Tests</AssemblyName>
+    <DefineConstants>$(DefineConstants);ASNO_UI_TEST</DefineConstants>
+    <BaseOutputPath>../../build/winui-test-build/</BaseOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Update="Assets/asno-mark.jpg" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../packaging/assets/asno.ico" Link="Assets/asno.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.7175" />
+  </ItemGroup>
+</Project>

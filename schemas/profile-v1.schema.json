@@ -1,0 +1,1110 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 4096
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 4096
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4096
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "boolean"
+        },
+        "directories": {
+          "type": "boolean"
+        },
+        "rename_selected_directories": {
+          "type": "boolean"
+        },
+        "include_directory_contents": {
+          "type": "boolean"
+        },
+        "recursive": {
+          "type": "boolean"
+        },
+        "combine_selected_roots": {
+          "type": "boolean"
+        },
+        "follow_reparse_points": {
+          "const": false
+        }
+      },
+      "required": [
+        "files",
+        "directories",
+        "rename_selected_directories",
+        "include_directory_contents",
+        "recursive",
+        "combine_selected_roots",
+        "follow_reparse_points"
+      ],
+      "additionalProperties": false
+    },
+    "normalization": {
+      "type": "object",
+      "properties": {
+        "order_mode": {
+          "enum": [
+            "manual",
+            "assisted"
+          ]
+        },
+        "source_preset": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "id",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "extension_policy": {
+          "enum": [
+            "preserve",
+            "preserve_lowercase",
+            "preserve_uppercase"
+          ]
+        },
+        "unknown_character_policy": {
+          "enum": [
+            "preserve"
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "transliterate"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "mode": {
+                        "enum": [
+                          "latin_ascii",
+                          "any_latin_ascii"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "replace_regex"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      },
+                      "replacement": {
+                        "type": "string",
+                        "maxLength": 4096
+                      },
+                      "case_sensitive": {
+                        "type": "boolean"
+                      },
+                      "replace_all": {
+                        "type": "boolean"
+                      },
+                      "max_replacements": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1024
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "strip_diacritics"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "policy": {
+                        "enum": [
+                          "latin",
+                          "all"
+                        ]
+                      },
+                      "preserve_cedilla": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "lowercase"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "locale": {
+                        "const": "invariant"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "uppercase"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "locale": {
+                        "const": "invariant"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "punctuation"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "policy": {
+                        "const": "pt-readable-v1"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "collapse_whitespace"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "trim_whitespace"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "cedilla_to_c"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "remove_whitespace"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "underscores"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "enum": [
+                          "preserve",
+                          "hyphen",
+                          "space",
+                          "remove"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "special_characters"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "enum": [
+                          "preserve",
+                          "remove",
+                          "separator",
+                          "space"
+                        ]
+                      },
+                      "preserve": {
+                        "type": "string",
+                        "maxLength": 1024
+                      },
+                      "separator": {
+                        "enum": [
+                          "-",
+                          "_"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "non_ascii"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "enum": [
+                          "preserve",
+                          "remove",
+                          "separator"
+                        ]
+                      },
+                      "separator": {
+                        "enum": [
+                          "-",
+                          "_"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "spaces_to_separator"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "separator": {
+                        "enum": [
+                          "-",
+                          "_"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "collapse_separator"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "separator": {
+                        "enum": [
+                          "-",
+                          "_"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "trim_separator"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "separator": {
+                        "enum": [
+                          "-",
+                          "_"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "unify_separators"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "separator": {
+                        "enum": [
+                          "-",
+                          "_"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "unicode_normalize"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "form": {
+                        "enum": [
+                          "NFC",
+                          "NFD",
+                          "NFKC",
+                          "NFKD"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "params"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "replace_literal"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      },
+                      "to": {
+                        "type": "string",
+                        "maxLength": 1024
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "long_name_policy": {
+          "enum": [
+            "block",
+            "truncate_graphemes"
+          ]
+        },
+        "explicit_order": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "order_mode",
+        "source_preset",
+        "extension_policy",
+        "unknown_character_policy",
+        "rules"
+      ],
+      "additionalProperties": false
+    },
+    "conflicts": {
+      "type": "object",
+      "properties": {
+        "same_destination": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "compare_exact_on_collision": {
+          "type": "boolean"
+        },
+        "same_stem_different_extensions": {
+          "type": "boolean"
+        },
+        "directory_collision": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "suffix": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "initial_hex_length": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "expand_on_collision": {
+              "type": "boolean"
+            },
+            "append_similarity": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "initial_hex_length",
+            "expand_on_collision",
+            "append_similarity"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "same_destination",
+        "compare_exact_on_collision",
+        "same_stem_different_extensions",
+        "directory_collision",
+        "suffix"
+      ],
+      "additionalProperties": false
+    },
+    "duplicates": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "scope": {
+          "enum": [
+            "selected_tree",
+            "same_directory"
+          ]
+        },
+        "include_different_extensions": {
+          "type": "boolean"
+        },
+        "verify_byte_for_byte": {
+          "const": true
+        },
+        "require_metadata_compatibility": {
+          "const": true
+        },
+        "action": {
+          "enum": [
+            "suggest",
+            "quarantine"
+          ]
+        },
+        "keeper_policy": {
+          "enum": [
+            "protected_then_preferred_root_then_stable_path",
+            "oldest_modified",
+            "newest_modified",
+            "shortest_path"
+          ]
+        },
+        "preferred_paths": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32768
+          }
+        }
+      },
+      "required": [
+        "enabled",
+        "scope",
+        "include_different_extensions",
+        "verify_byte_for_byte",
+        "require_metadata_compatibility",
+        "action",
+        "keeper_policy"
+      ],
+      "additionalProperties": false
+    },
+    "similarity": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "metric": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "preserve_numeric_tokens": {
+              "type": "boolean"
+            },
+            "comparison_target": {
+              "enum": [
+                "filename",
+                "stem",
+                "relative_path"
+              ]
+            }
+          },
+          "required": [
+            "enabled",
+            "metric",
+            "threshold",
+            "preserve_numeric_tokens"
+          ],
+          "additionalProperties": false
+        },
+        "content": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "comparators": {
+              "type": "array",
+              "maxItems": 1,
+              "items": {
+                "const": "utf8_line_jaccard_v1"
+              }
+            },
+            "threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "enabled",
+            "comparators"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "names",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "cleanup": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "match_target": {
+          "enum": [
+            "original_filename"
+          ]
+        },
+        "case_sensitive": {
+          "type": "boolean"
+        },
+        "comparison_normalization": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "unwanted_extensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "maxItems": 1000
+        },
+        "unwanted_substrings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 1000
+        },
+        "protected_substrings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 1000
+        },
+        "protected_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 1000
+        },
+        "protect_from_deduplication": {
+          "type": "boolean"
+        },
+        "action": {
+          "enum": [
+            "quarantine"
+          ]
+        }
+      },
+      "required": [
+        "enabled",
+        "match_target",
+        "case_sensitive",
+        "comparison_normalization",
+        "unwanted_extensions",
+        "unwanted_substrings",
+        "protected_substrings",
+        "protected_paths",
+        "protect_from_deduplication",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "execution": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "preview_then_confirm"
+          ]
+        },
+        "permanent_delete": {
+          "const": false
+        },
+        "on_error": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "quarantine": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "require_same_volume": {
+              "type": "boolean"
+            },
+            "automatic_purge": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "enabled",
+            "require_same_volume",
+            "automatic_purge"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "mode",
+        "permanent_delete",
+        "on_error",
+        "quarantine"
+      ],
+      "additionalProperties": false
+    },
+    "report": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "format": {
+          "enum": [
+            "txt"
+          ]
+        },
+        "verbosity": {
+          "enum": [
+            "summary",
+            "decisions",
+            "trace",
+            "diagnostic"
+          ]
+        },
+        "destination": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "include_content_snippets": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled",
+        "format",
+        "verbosity",
+        "destination",
+        "include_content_snippets"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "revision",
+    "name",
+    "description",
+    "scope",
+    "normalization",
+    "conflicts",
+    "duplicates",
+    "similarity",
+    "cleanup",
+    "execution",
+    "report"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://asno.local/schemas/profile-v1.json",
+  "title": "ASNO complete effective profile v1 — capabilities implemented in 0.2"
+}
