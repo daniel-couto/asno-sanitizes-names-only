@@ -138,7 +138,8 @@ void execute_step(const Json& step, const std::string& id, Journal& journal, con
 }
 } // namespace
 Json make_plan(const std::vector<fs::path>& selection, const Json& profile, Journal& journal,
-               Callbacks callbacks, const std::vector<fs::path>& disabled_entries) {
+               Callbacks callbacks, const std::vector<fs::path>& disabled_entries, bool review_analysis,
+               const std::vector<fs::path>& review_entries) {
     validate_profile(profile);
     if (journal.unresolved())
         throw Error(
@@ -413,6 +414,96 @@ Json make_plan(const std::vector<fs::path>& selection, const Json& profile, Jour
     }
     for (const auto& [key, entry] : entries)
         plan["entries"].push_back(entry);
+    plan["review_groups"] =
+        review_analysis ? build_review_groups(plan["entries"], profile, callbacks) : Json::array();
+    plan["review_analysis"] = review_analysis;
+    // Hash evidence generated during review must participate in the trusted plan and stale checks.
+    for (const auto& entry : plan["entries"]) {
+        auto& original = entries.at(comparison_key(native_path(entry.at("source"))));
+        if (entry.contains("content_sha256"))
+            original["content_sha256"] = entry["content_sha256"];
+        if (entry.contains("review_warning")) {
+            original["review_warning"] = entry["review_warning"];
+            plan["warnings"].push_back({{"path", entry["source"]}, {"reason", entry["review_warning"]}});
+        }
+    }
+    if (!review_entries.empty() && !review_analysis)
+        throw Error("invalid_arguments", "Isolamento exige analise de grupos.");
+    std::set<std::wstring, CaseLess> review_requested;
+    for (const auto& source : review_entries)
+        review_requested.insert(comparison_key(source));
+    for (auto& group : plan["review_groups"]) {
+        if (group["kind"] != "exact")
+            continue;
+        bool requested = false;
+        for (const auto& member : group["members"])
+            requested |= review_requested.contains(comparison_key(native_path(member["source"])));
+        if (!requested)
+            continue;
+        std::string keeper;
+        for (const auto& member : group["members"])
+            if (!review_requested.contains(comparison_key(native_path(member["source"]))) &&
+                entries.at(comparison_key(native_path(member["source"])))["action"] != "quarantine") {
+                keeper = member["source"].get<std::string>();
+                if (member["source"] == group["keeper"])
+                    break;
+            }
+        if (keeper.empty())
+            throw Error("protected_item", "Mantenha ao menos uma copia exata fora do isolamento.");
+        group["keeper"] = keeper;
+        for (auto& member : group["members"]) {
+            std::string reason;
+            member["compatible"] =
+                member["source"] == group["keeper"] ||
+                duplicate_compatible(native_path(keeper), native_path(member["source"]), reason);
+            member["evidence"] = reason;
+        }
+    }
+    for (const auto& source : review_entries) {
+        auto found = entries.find(comparison_key(source));
+        if (found == entries.end())
+            throw Error("invalid_arguments", "Item de revisao fora da selecao.");
+        auto& entry = found->second;
+        if (entry.at("protected").get<bool>() || entry.at("action") == "skip" ||
+            entry.at("directory").get<bool>() || entry.at("identity").at("links").get<uint64_t>() > 1 ||
+            (entry.at("identity").at("attributes").get<DWORD>() &
+             (FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM |
+              FILE_ATTRIBUTE_ENCRYPTED)))
+            throw Error("protected_item", "Item protegido ou hard link nao pode ser isolado.");
+        const Json* chosen = nullptr;
+        for (const auto& group : plan["review_groups"]) {
+            for (const auto& member : group["members"]) {
+                if (member["source"] != entry["source"])
+                    continue;
+                if (group["kind"] == "exact") {
+                    if (group["keeper"] == entry["source"] || !member.value("compatible", false))
+                        throw Error("protected_item",
+                                    "Preserve o sobrevivente e revise metadados da duplicata.");
+                    chosen = &group;
+                } else if (!chosen)
+                    chosen = &group;
+            }
+        }
+        if (!chosen)
+            throw Error("invalid_arguments", "Item nao pertence a grupo de revisao.");
+        if (entry["action"] == "quarantine")
+            throw Error("invalid_arguments", "Item ja destinado a quarentena; nao sobrepor decisoes.");
+        entry["action"] = "quarantine";
+        entry["review_group"] = chosen->at("id");
+        entry["review_kind"] = chosen->at("kind");
+        entry["reason"] = "Isolar para revisao por escolha explicita; nao e autorizacao para apagar.";
+        if (chosen->at("kind") == "exact") {
+            entry["keeper"] = chosen->at("keeper");
+            entry["keeper_identity"] =
+                entries.at(comparison_key(native_path(chosen->at("keeper")))).at("identity").at("key");
+        }
+    }
+    for (const auto& [key, entry] : entries)
+        if (entry.contains("keeper") && entry.contains("review_group")) {
+            const auto& keeper = entries.at(comparison_key(native_path(entry.at("keeper"))));
+            if (keeper["action"] == "quarantine")
+                throw Error("protected_item", "Sobrevivente nao pode ser isolado.");
+        }
     analyze_content_similarity(plan, callbacks);
     plan["entries"] = Json::array();
     std::map<std::wstring, std::vector<Json*>, CaseLess> by_parent;
@@ -547,6 +638,9 @@ Json make_plan(const std::vector<fs::path>& selection, const Json& profile, Jour
             auto qbase =
                 root_entry->at("directory").get<bool>() ? final_path(root) : final_path(root.parent_path());
             auto qdir = qbase / L".asno-quarantine" / wide(plan.at("id").get<std::string>());
+            if (entry.contains("review_group"))
+                qdir /= fs::path(L"revisao") / wide(entry.at("review_kind").get<std::string>()) /
+                        wide(entry.at("review_group").get<std::string>());
             auto qpath = qdir / wide(sha256(entry.at("source").get<std::string>()).substr(0, 16) + "-" +
                                      path_text(source.filename()));
             if (qpath.filename().native().size() > 255)

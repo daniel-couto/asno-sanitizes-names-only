@@ -50,12 +50,19 @@ class Behavior(unittest.TestCase):
         output.write_bytes(data)
         return output
 
-    def plan(self, selection=None):
+    def plan(self, selection=None, review=False, isolate=None, expected=0):
         self.counter += 1
         selection_file = self.base / f'selection-{self.counter}.json'
         selection_file.write_text(json.dumps({'paths': [str(p) for p in (selection or [self.root])]}), encoding='utf-8')
         output = self.base / f'plan-{self.counter}.json'
-        self.command('plan', '--profile', self.config(), '--selection-file', selection_file, '--output', output)
+        extra = ['--review-analysis'] if review else []
+        if isolate is not None:
+            request = self.base / f'review-{self.counter}.json'
+            request.write_text(json.dumps([str(p) for p in isolate]), encoding='utf-8')
+            extra += ['--review-file', request]
+        result = self.command('plan', '--profile', self.config(), '--selection-file', selection_file, '--output', output, *extra, expected=expected)
+        if expected:
+            return result
         return output, json.loads(output.read_text(encoding='utf-8'))
 
     def apply(self, plan, **options):
@@ -486,6 +493,117 @@ class Behavior(unittest.TestCase):
         self.command('recover', '--operation', plan[1]['id'], '--apply', binary=FAULT_BINARY, env=environment, expected=91)
         self.command('recover', '--operation', plan[1]['id'], '--apply')
         self.assertTrue(source.exists())
+
+
+    def test_review_groups_do_not_mutate_or_auto_isolate(self):
+        a = self.write('one/Copy.txt', b'identical')
+        b = self.write('two/Other.bin', b'identical')
+        self.write('one/Book.pdf', b'pdf')
+        self.write('two/Book.epub', b'ebook')
+        self.write('two/Book.pdf', b'different pdf')
+        _, plan = self.plan(review=True)
+        kinds = {group['kind'] for group in plan['review_groups']}
+        self.assertTrue({'exact', 'same_name_different_content', 'different_formats'} <= kinds)
+        self.assertTrue(a.exists() and b.exists())
+        self.assertFalse(any(e['action'] == 'quarantine' for e in plan['entries']))
+
+    def test_review_exact_isolation_and_restore(self):
+        self.write('a.txt')
+        self.write('b.txt')
+        group = next(g for g in self.plan(review=True)[1]['review_groups'] if g['kind'] == 'exact')
+        candidate = Path(next(m['source'] for m in group['members'] if m['source'] != group['keeper']))
+        plan = self.plan(review=True, isolate=[candidate])
+        entry = next(e for e in plan[1]['entries'] if e['source'] == str(candidate))
+        self.assertEqual(entry['review_kind'], 'exact')
+        self.assertIn('revisao', entry['quarantine_path'])
+        self.apply(plan)
+        self.assertFalse(candidate.exists())
+        self.assertTrue(Path(group['keeper']).exists())
+        self.assertEqual(Path(entry['quarantine_path']).read_bytes(), b'same-content')
+        self.command('recover', '--operation', plan[1]['id'], '--apply')
+        self.assertTrue(candidate.exists())
+
+    def test_review_cannot_isolate_all_exact_copies(self):
+        self.write('a.txt')
+        self.write('b.txt')
+        group = self.plan(review=True)[1]['review_groups'][0]
+        self.plan(review=True, isolate=[m['source'] for m in group['members']], expected=5)
+
+    def test_review_user_can_choose_the_copy_to_keep(self):
+        self.write('a.txt')
+        self.write('b.txt')
+        group = self.plan(review=True)[1]['review_groups'][0]
+        selected = group['keeper']
+        plan = self.plan(review=True, isolate=[selected])
+        new_group = plan[1]['review_groups'][0]
+        self.assertNotEqual(new_group['keeper'], selected)
+        self.apply(plan)
+        self.assertTrue(Path(new_group['keeper']).exists())
+        self.assertFalse(Path(selected).exists())
+        self.command('recover', '--operation', plan[1]['id'], '--apply')
+        self.assertTrue(Path(selected).exists())
+
+    def test_review_exact_metadata_difference_blocks_isolation(self):
+        a = self.write('a.txt')
+        b = self.write('b.txt')
+        Path(str(b) + ':private').write_bytes(b'additional stream')
+        group = self.plan(review=True)[1]['review_groups'][0]
+        self.assertEqual(group['kind'], 'exact')
+        self.plan(review=True, isolate=[b], expected=5)
+        self.assertEqual(a.read_bytes(), b.read_bytes())
+        self.assertTrue(Path(str(b) + ':private').exists())
+
+    def test_review_name_collision_isolation_keeps_both_contents(self):
+        a = self.write('one/book.pdf', b'first')
+        b = self.write('two/book.pdf', b'second version')
+        plan = self.plan(review=True, isolate=[a, b])
+        self.assertEqual(sum(e.get('review_kind') == 'same_name_different_content' for e in plan[1]['entries']), 2)
+        self.apply(plan)
+        self.assertEqual(sorted(p.read_bytes() for p in self.root.glob('.asno-quarantine/**/????????????????-book.pdf')), [b'first', b'second version'])
+        self.command('recover', '--operation', plan[1]['id'], '--apply')
+        self.assertEqual(a.read_bytes(), b'first')
+        self.assertEqual(b.read_bytes(), b'second version')
+
+    def test_review_different_formats_require_explicit_selection(self):
+        a = self.write('book.pdf', b'pdf bytes')
+        b = self.write('book.epub', b'epub bytes')
+        plan = self.plan(review=True, isolate=[b])
+        self.apply(plan)
+        self.assertEqual(a.read_bytes(), b'pdf bytes')
+        self.assertFalse(b.exists())
+        self.command('recover', '--operation', plan[1]['id'], '--apply')
+        self.assertEqual(b.read_bytes(), b'epub bytes')
+
+    def test_review_rejects_outside_and_missing_analysis(self):
+        a = self.write('book.pdf')
+        outside = self.base / 'outside.pdf'
+        outside.write_bytes(b'safe')
+        self.plan(review=True, isolate=[outside], expected=2)
+        self.plan(isolate=[a], expected=2)
+        self.assertEqual(outside.read_bytes(), b'safe')
+
+    def test_review_protected_file_cannot_be_isolated(self):
+        a = self.write('one/keep.pdf', b'a')
+        self.write('two/keep.pdf', b'bbb')
+        self.profile['cleanup']['protected_substrings'] = ['keep']
+        self.plan(review=True, isolate=[a], expected=5)
+        self.assertTrue(a.exists())
+
+    def test_review_stale_file_aborts_before_mutations(self):
+        a = self.write('book.pdf', b'aaa')
+        self.write('book.epub', b'bbb')
+        plan = self.plan(review=True, isolate=[a])
+        a.write_bytes(b'changed')
+        self.apply(plan, expected=4)
+        self.assertTrue(a.exists())
+        self.assertFalse((self.root / '.asno-quarantine').exists())
+
+    def test_review_scope_respects_separate_selected_roots(self):
+        a = self.write('one/book.pdf', b'a')
+        b = self.write('two/book.pdf', b'bb')
+        self.assertEqual(self.plan(selection=[a.parent,b.parent], review=True)[1]['review_groups'], [])
+        self.profile['scope']['combine_selected_roots'] = True
+        self.assertEqual(len(self.plan(selection=[a.parent,b.parent], review=True)[1]['review_groups']), 1)
 
 
 if __name__ == '__main__':

@@ -9,7 +9,7 @@
          xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap uap10 desktop4 desktop5 desktop6 virtualization com rescap">
-  <Identity Name="ASNO.Store.Preflight" Publisher="CN=ASNO.Store.Preflight" Version="1.0.302.0" ProcessorArchitecture="x64"/>
+  <Identity Name="ASNO.Store.Preflight" Publisher="CN=ASNO.Store.Preflight" Version="1.0.400.0" ProcessorArchitecture="x64"/>
   <Properties>
     <DisplayName>Asno - Sanitize Names Only</DisplayName>
     <PublisherDisplayName>Asno — preflight only</PublisherDisplayName>

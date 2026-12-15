@@ -4,7 +4,7 @@
 
 <img src="src/desktop-winui/Assets/asno-mark.jpg" alt="Asno sem rédea" width="128" />
 
-Prévia pública de desenvolvimento **0.3.2** para Windows x64. Normaliza nomes de arquivos e pastas por perfis, apresenta conflitos/candidatos a duplicata e aplica alterações confirmadas com diário, quarentena e restauração revisada.
+Prévia pública de desenvolvimento **0.4.0** para Windows x64. Normaliza nomes de arquivos e pastas por perfis, apresenta conflitos/candidatos a duplicata e aplica alterações confirmadas com diário, quarentena e restauração revisada.
 
 ## Estado da distribuição
 
@@ -52,3 +52,11 @@ Código próprio: [MIT](LICENSE). Dependências e identidade visual: [licenciame
 ## Guia do aplicativo
 
 [Apresentação e funcionamento](https://danielcouto.dev.br/asno/) · [Guia no Read the Docs](https://asno-sanitize-names-only.readthedocs.io/pt-br/latest/) · [Fontes da documentação](documentation/index.rst).
+
+## Novo na prévia 0.4.0
+
+Grupos opcionais para duplicatas exatas, nomes iguais com bytes diferentes e possíveis versões em formatos diferentes. Na WinUI, marque **Analisar grupos de revisão**, gere uma prévia e abra **Grupos para revisão…**. Selecione quais arquivos quer isolar; o aplicativo gera outra prévia e só move após a confirmação de **Aplicar plano…**. A CLI aceita `plan --review-analysis [--review-file <array-de-caminhos.json>]`.
+
+Mantenha pelo menos uma cópia exata desmarcada; o plano informa a cópia preservada. Proteções, hard links e incompatibilidade de metadados podem bloquear o isolamento. Os grupos são organizados sob `.asno-quarantine/<operação>/revisao/<categoria>/<grupo>/`, com diário e restauração revisada. Não há exclusão permanente nem purga automática; mover para revisão não libera espaço. Formatos diferentes não comprovam equivalência semântica. O orçamento de hashes é 8 GiB por prévia, com leitura integral adicional e aviso de cobertura parcial. O modo Win32 alternativo mantém o fluxo anterior.
+
+O candidato Store usa versão técnica **1.0.400.0**. Preparação de pacote não significa certificação, instalação validada ou publicação da Microsoft. Consulte [as notas da versão](RELEASE_NOTES_0.4.0.md) e os [fontes do guia de revisão](documentation/revisao.rst).

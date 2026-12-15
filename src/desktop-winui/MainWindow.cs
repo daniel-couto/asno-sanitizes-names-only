@@ -30,6 +30,8 @@ public sealed class MainWindow : Window
     private readonly ProgressRing progress = new() { Width = 24, Height = 24, IsActive = false };
     private readonly List<Control> controls = new();
     private Button apply = null!, cancel = null!;
+    private readonly CheckBox reviewAnalysis = new() { Content = "Analisar grupos de revisão (hashes até 8 GiB; leitura integral adicional)", IsChecked = false };
+    private string[] reviewPaths = Array.Empty<string>();
     private JsonObject profile = new(), plan = new();
     private string? planPath;
     private bool busy, closing;
@@ -56,6 +58,11 @@ public sealed class MainWindow : Window
         File.WriteAllText(Path.Combine(input, "Cópia 1.txt"), "exact\n");
         File.WriteAllText(Path.Combine(input, "Copia 2.txt"), "exact\n");
         File.WriteAllText(Path.Combine(input, "FOTO___ - TESTE.jpg"), "artificial fixture, not an actual photo");
+        Directory.CreateDirectory(Path.Combine(input, "versao-a"));
+        Directory.CreateDirectory(Path.Combine(input, "versao-b"));
+        File.WriteAllText(Path.Combine(input, "versao-a", "livro.pdf"), "artificial first version");
+        File.WriteAllText(Path.Combine(input, "versao-b", "livro.pdf"), "artificial second longer version");
+        File.WriteAllText(Path.Combine(input, "versao-b", "livro.epub"), "artificial alternative format");
         state = Path.Combine(fixture, "state"); testPaths.Add(input);
         Title = "ASNO WinUI — laboratório com arquivos artificiais";
 #endif
@@ -92,6 +99,8 @@ public sealed class MainWindow : Window
         profileToolbar.Children.Add(Button("Importar perfil…", ImportProfile));
         profileToolbar.Children.Add(Button("Exportar perfil…", ExportProfile));
         toolbar.Children.Add(selectionsToolbar); toolbar.Children.Add(profileToolbar);
+        reviewAnalysis.Checked += (_, _) => Invalidate(); reviewAnalysis.Unchecked += (_, _) => Invalidate();
+        controls.Add(reviewAnalysis); toolbar.Children.Add(reviewAnalysis);
         Grid.SetRow(toolbar, 1); root.Children.Add(toolbar);
         Grid.SetRow(notice, 2); root.Children.Add(notice);
         var body = new Grid { ColumnSpacing = 16 };
@@ -116,6 +125,7 @@ public sealed class MainWindow : Window
         secondaryActions.Children.Add(Button("Histórico e restauração…", History));
         secondaryActions.Children.Add(Button("Menu do Explorer…", ExplorerMenu));
         secondaryActions.Children.Add(Button("Ver análises…", ShowAnalyses));
+        secondaryActions.Children.Add(Button("Grupos para revisão…", ShowReviewGroups));
         secondaryActions.Children.Add(Button("Excluir itens do plano", () =>
         {
             foreach (var item in preview.SelectedItems.OfType<PreviewRow>()) excludedEntries.Add(item.Entry["source"]!.ToString());
@@ -130,7 +140,18 @@ public sealed class MainWindow : Window
         controls.Add(profiles); apply.IsEnabled = false;
         root.Loaded += async (_, _) =>
         {
-            if (!startupSelectionConsumed) await Guard(Initialize);
+            if (!startupSelectionConsumed) {
+                await Guard(Initialize);
+#if ASNO_UI_TEST
+                if (arguments.Contains("--review-ui-smoke")) {
+                    reviewAnalysis.IsChecked = true;
+                    await Guard(async () => {
+                        await GeneratePlan();
+                        await new ReviewDialog(((FrameworkElement)Content).XamlRoot, plan).ShowAsync();
+                    });
+                }
+#endif
+            }
             root.UpdateLayout();
             addFilesButton.Focus(FocusState.Programmatic);
         };
@@ -157,7 +178,7 @@ public sealed class MainWindow : Window
         var button = new Button { Content = title, VerticalAlignment = VerticalAlignment.Bottom };
         button.Click += async (_, _) => await Guard(action); controls.Add(button); return button;
     }
-    private void Invalidate() { planPath = null; apply.IsEnabled = false; status.Text = "Seleção ou perfil alterado. Gere uma nova prévia."; }
+    private void Invalidate(bool resetReview = true) { if (resetReview) reviewPaths = Array.Empty<string>(); planPath = null; apply.IsEnabled = false; status.Text = "Seleção ou perfil alterado. Gere uma nova prévia."; }
     private async Task Guard(Func<Task> action)
     {
         if (busy) return;
@@ -211,19 +232,22 @@ public sealed class MainWindow : Window
     private async Task GeneratePlan()
     {
         if (selection.Count == 0) throw new InvalidOperationException("Adicione ao menos um arquivo ou pasta.");
-        Invalidate();
+        Invalidate(false);
         var selected = worker.WriteRequest(new JsonObject { ["paths"] = new JsonArray(selection.Select(p => (JsonNode?)JsonValue.Create(p)).ToArray()) });
         var configuration = worker.WriteRequest(profile, "profile");
         var output = Path.Combine(worker.RequestDirectory, $"plan-{Guid.NewGuid():N}.json");
         var exclusions = worker.WriteRequest(new JsonArray(excludedEntries.Select(p => (JsonNode?)JsonValue.Create(p)).ToArray()), "exclusions");
-        await worker.RunAsync("plan", "--selection-file", selected, "--profile", configuration, "--output", output, "--exclude-file", exclusions);
+        var arguments = new List<string> { "plan", "--selection-file", selected, "--profile", configuration, "--output", output, "--exclude-file", exclusions };
+        if (reviewAnalysis.IsChecked == true) arguments.Add("--review-analysis");
+        if (reviewPaths.Length > 0) { arguments.Add("--review-file"); arguments.Add(worker.WriteRequest(new JsonArray(reviewPaths.Select(p => (JsonNode?)JsonValue.Create(p)).ToArray()), "review")); }
+        await worker.RunAsync(arguments.ToArray());
         plan = JsonNode.Parse(await File.ReadAllTextAsync(output))!.AsObject();
-        preview.ItemsSource = plan["entries"]!.AsArray().Select(item => new PreviewRow { Original = Path.GetFileName(item!["source"]!.ToString()), Proposed = item["name"]!.ToString(), Action = TranslateAction(item["action"]!.ToString()), Reason = item["reason"]?.ToString() ?? "", Entry = item.AsObject() }).ToList();
+        preview.ItemsSource = plan["entries"]!.AsArray().Select(item => new PreviewRow { Original = Path.GetFileName(item!["source"]!.ToString()), Proposed = item["name"]!.ToString(), Action = item["review_group"] != null ? "Isolar para revisão" : TranslateAction(item["action"]!.ToString()), Reason = item["reason"]?.ToString() ?? "", Entry = item.AsObject() }).ToList();
         planPath = output;
         notice.Title = $"{plan["entries"]!.AsArray().Count} itens · {plan["duplicates"]!.AsArray().Count} candidatos a duplicata · {plan["content_similarities"]!.AsArray().Count} textos semelhantes";
         notice.Message = plan["warnings"]!.AsArray().Count == 0 ? "Confira os nomes, ações e motivos antes de aplicar." : string.Join(Environment.NewLine, plan["warnings"]!.AsArray().Select(w => w?["reason"]?.ToString() ?? w?.ToString()));
         notice.Severity = plan["warnings"]!.AsArray().Count > 0 ? InfoBarSeverity.Warning : InfoBarSeverity.Success;
-        status.Text = "Prévia pronta. Dê duplo clique em um item para conferir caminhos e etapas.";
+        status.Text = $"Prévia pronta · {plan["review_groups"]?.AsArray().Count ?? 0} grupos de revisão. Dê duplo clique para conferir caminhos e etapas.";
     }
     private async Task ApplyPlan()
     {
@@ -285,6 +309,17 @@ public sealed class MainWindow : Window
         notice.Severity = InfoBarSeverity.Success;
         status.Text = "Restauração concluída. O histórico mantém o registro da operação.";
     }
+    private async Task ShowReviewGroups()
+    {
+        if (planPath == null || plan["review_analysis"]?.GetValue<bool>() != true)
+            throw new InvalidOperationException("Marque Analisar grupos de revisão e gere uma prévia atualizada.");
+        var dialog = new ReviewDialog(((FrameworkElement)Content).XamlRoot, plan);
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        reviewPaths = dialog.ChosenPaths;
+        await GeneratePlan();
+        notice.Title = "Isolamento preparado, ainda não executado";
+        notice.Message = "Confira as ações e os destinos nos detalhes. Aplicar plano exige confirmação e também executa as demais ações desta prévia.";
+    }
     private async Task ShowAnalyses()
     {
         if (planPath == null) throw new InvalidOperationException("Gere uma prévia atualizada para conferir as análises.");
@@ -307,6 +342,7 @@ public sealed class MainWindow : Window
     private async Task ShowDecision(JsonObject entry)
     {
         var lines = new List<string> { "Origem: " + entry["source"], "Nome proposto: " + entry["name"], "Ação: " + TranslateAction(entry["action"]!.ToString()), "Motivo: " + entry["reason"], "", "Transformações na ordem executada:" };
+        if (entry["quarantine_path"] != null) lines.Add("Destino de isolamento/quarentena: " + entry["quarantine_path"]);
         foreach (var trace in entry["trace"]!.AsArray())
             lines.Add($"{ProfileEditor.RuleTitle(new JsonObject { ["id"] = trace!["rule"]!.DeepClone() })}: {trace["before"]} → {trace["after"]}");
         foreach (var duplicate in entry["duplicate_evidence"]!.AsArray())

@@ -85,6 +85,7 @@ int wmain(int argc, wchar_t** argv) {
                          "asno profile list | show | validate <profile.json>\n"
                          "asno normalize --name <nome> [--directory] [--profile <json>]\n"
                          "asno plan --selection-file <json> --output <plan.json> [--profile <json>]\n"
+                         "Revisao opcional: plan --review-analysis [--review-file <array-de-caminhos.json>]\n"
                          "asno inspect --plan <plan.json>\n"
                          "asno apply --plan <plan.json> --approve-plan <digest>\n"
                          "asno history list\n"
@@ -194,7 +195,9 @@ int wmain(int argc, wchar_t** argv) {
 #endif
             if (command == "plan") {
                 auto selection_file = take(args, "--selection-file"), output = take(args, "--output"),
-                     p = take(args, "--profile"), excluded_file = take(args, "--exclude-file");
+                     p = take(args, "--profile"), excluded_file = take(args, "--exclude-file"),
+                     review_file = take(args, "--review-file");
+                bool review_analysis = flag(args, "--review-analysis");
                 no_extra(args);
                 if (selection_file.empty() || output.empty())
                     throw Error("invalid_arguments", "plan exige --selection-file e --output.");
@@ -213,7 +216,16 @@ int wmain(int argc, wchar_t** argv) {
                     for (const auto& value : document)
                         excluded.push_back(native_path(value.get<std::string>()));
                 }
-                auto plan = make_plan(paths, profile(p), journal, callbacks, excluded);
+                std::vector<fs::path> review;
+                if (!review_file.empty()) {
+                    auto document = read_json(native_path(review_file));
+                    if (!document.is_array() || document.size() > 10000)
+                        throw Error("invalid_arguments", "Revisao deve ser array com ate 10000 caminhos.");
+                    for (const auto& value : document)
+                        review.push_back(native_path(value.get<std::string>()));
+                }
+                auto plan =
+                    make_plan(paths, profile(p), journal, callbacks, excluded, review_analysis, review);
                 write_new(native_path(output), plan.dump(2));
                 result = {{"id", plan.at("id")},
                           {"digest", plan.at("digest")},

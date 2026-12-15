@@ -69,7 +69,7 @@ void require_local_ntfs(const fs::path& path);
 bool protected_path(const fs::path& path);
 bool below(const fs::path& path, const fs::path& root);
 void rename_locked(LockedPath& source, const fs::path& destination);
-std::string hash_file(HANDLE handle);
+std::string hash_file(HANDLE handle, const std::function<void()>& poll = {});
 bool bytes_equal(HANDLE left, HANDLE right);
 bool duplicate_compatible(const fs::path& left, const fs::path& right, std::string& reason);
 bool duplicate_compatible_locked(LockedPath& left, LockedPath& right, std::string& reason);
@@ -145,7 +145,9 @@ class Journal {
 };
 
 Json make_plan(const std::vector<fs::path>& selection, const Json& profile, Journal& journal,
-               Callbacks callbacks = {}, const std::vector<fs::path>& disabled_entries = {});
+               Callbacks callbacks = {}, const std::vector<fs::path>& disabled_entries = {},
+               bool review_analysis = false, const std::vector<fs::path>& review_entries = {});
+Json build_review_groups(Json& entries, const Json& profile, const Callbacks& callbacks);
 Json apply_plan(const Json& supplied_plan, const std::string& approval, Journal& journal,
                 Callbacks callbacks = {});
 Json recover(const std::string& id, bool apply, Journal& journal, Callbacks callbacks = {});

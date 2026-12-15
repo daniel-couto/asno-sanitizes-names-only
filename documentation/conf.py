@@ -1,6 +1,6 @@
 project = 'Asno - Sanitize Names Only'
 author = 'Daniel Couto'
-release = '0.3.2'
+release = '0.4.0'
 language = 'pt_BR'
 extensions = []
 html_theme = 'alabaster'

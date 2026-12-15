@@ -287,12 +287,14 @@ void rename_locked(LockedPath& source, const fs::path& target) {
         throw Error("identity_changed", "Identidade mudou durante renomeacao.");
     source.path = destination;
 }
-std::string hash_file(HANDLE handle) {
+std::string hash_file(HANDLE handle, const std::function<void()>& poll) {
     rewind(handle);
     Hash hash;
     std::array<char, 1024 * 256> buffer;
     DWORD read = 0;
     for (;;) {
+        if (poll)
+            poll();
         if (!ReadFile(handle, buffer.data(), buffer.size(), &read, nullptr))
             win_error("Ler para hash");
         if (!read)
