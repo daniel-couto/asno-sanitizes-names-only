@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(ASNO VERSION 0.4.0 LANGUAGES C CXX)
+project(ASNO VERSION 0.4.1 LANGUAGES C CXX)
 if(NOT WIN32)
   message(FATAL_ERROR "The current filesystem adapter is Windows-only.")
 endif()

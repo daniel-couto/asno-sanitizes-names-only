@@ -1,6 +1,8 @@
 .tools/
 .deps/
 build/
+**/bin/
+**/obj/
 out/
 test-results/
 *.user

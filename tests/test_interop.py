@@ -174,7 +174,7 @@ class Interop(unittest.TestCase):
         self.assertEqual(next_command(enumerator, 1, ctypes.byref(child), ctypes.byref(fetched)), 0)
         self.assertEqual(fetched.value, 1)
         self.assertEqual(get_title(child, None, ctypes.byref(title)), 0)
-        self.assertIn('Escolher perfil', ctypes.wstring_at(title))
+        self.assertIn(ctypes.wstring_at(title), ('Escolher perfil…', 'Choose profile…'))
         ole.CoTaskMemFree(title)
         method(child, 2, ctypes.c_ulong)(child)
         method(enumerator, 2, ctypes.c_ulong)(enumerator)

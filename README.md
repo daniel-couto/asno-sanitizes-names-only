@@ -1,10 +1,14 @@
 # Asno - Sanitize Names Only
 
+**English:** Asno normalizes file and folder names with reusable profiles, a preview and explicit confirmation. The main WinUI app supports English and Brazilian Portuguese, with automatic detection and manual selection under **Language / Idioma**. Start with disposable copies and keep backups. Microsoft Store certification is still pending.
+
+[English tutorial](documentation/en/tutorial.rst) · [English features and limits](documentation/en/features.rst) · [Português](documentation/index.rst) · [0.4.1 release notes](RELEASE_NOTES_0.4.1.md)
+
 **Stubborn by design. Safe by default.**
 
 <img src="src/desktop-winui/Assets/asno-mark.jpg" alt="Asno sem rédea" width="128" />
 
-Prévia pública de desenvolvimento **0.4.0** para Windows x64. Normaliza nomes de arquivos e pastas por perfis, apresenta conflitos/candidatos a duplicata e aplica alterações confirmadas com diário, quarentena e restauração revisada.
+Prévia pública de desenvolvimento **0.4.1** para Windows x64. Normaliza nomes de arquivos e pastas por perfis, apresenta conflitos/candidatos a duplicata e aplica alterações confirmadas com diário, quarentena e restauração revisada.
 
 ## Estado da distribuição
 

@@ -25,10 +25,10 @@ internal static class NativeCore
         try
         {
             if (output.Data == IntPtr.Zero || output.Size > 32 * 1024 * 1024)
-                throw new InvalidOperationException("O motor não retornou uma resposta válida.");
+                throw new InvalidOperationException(L.T("O motor não retornou uma resposta válida."));
             var text = Marshal.PtrToStringUTF8(output.Data, checked((int)output.Size))!;
             var document = JsonNode.Parse(text, documentOptions: new JsonDocumentOptions { MaxDepth = 32 })!.AsObject();
-            if (status != 0) throw new InvalidOperationException(document["error"]?.ToString() ?? "Falha na configuração.");
+            if (status != 0) throw new InvalidOperationException(document["error"]?.ToString() ?? L.T("Falha na configuração."));
             return document;
         }
         finally { asno_release_buffer_v1(ref output); }

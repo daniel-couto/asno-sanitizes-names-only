@@ -3,7 +3,9 @@ Asno - Sanitize Names Only
 
 **Stubborn by design. Safe by default.**
 
-O Asno é um aplicativo para Windows x64 que padroniza nomes de arquivos e pastas com perfis reutilizáveis. Esta documentação acompanha a prévia 0.4.0.
+:doc:`English guide <en/index>` · Português (Brasil)
+
+O Asno é um aplicativo para Windows x64 que padroniza nomes de arquivos e pastas com perfis reutilizáveis. Esta documentação acompanha a prévia 0.4.1.
 
 `GitHub público: fontes, compilação e feedback <https://github.com/daniel-couto/asno-sanitizes-names-only>`_
 
@@ -23,5 +25,6 @@ Comece em uma pasta de teste com cópias artificiais. Analise a prévia antes de
    seguranca
    disponibilidade
    contribuir
+   en/index
 
 `Página do aplicativo <https://danielcouto.dev.br/asno/>`_ · `Código no GitHub <https://github.com/daniel-couto/asno-sanitizes-names-only>`_

@@ -94,10 +94,42 @@ Json cached_profiles() {
         return Json::array();
     }
 }
+bool portuguese_ui() {
+    // Read presentation preference only; never read profiles or selected files here.
+    try {
+        const auto path = state_folder() / L"language.txt";
+        HANDLE file = CreateFileW(path.c_str(), GENERIC_READ,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+            OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+        if (file != INVALID_HANDLE_VALUE) {
+            BY_HANDLE_FILE_INFORMATION info{};
+            char data[33]{}; DWORD count = 0;
+            bool valid = GetFileInformationByHandle(file, &info) &&
+                !(info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
+                info.nFileSizeHigh == 0 && info.nFileSizeLow <= 32 &&
+                ReadFile(file, data, 32, &count, nullptr);
+            CloseHandle(file);
+            if (valid) {
+                std::string choice(data, count);
+                if (choice == "pt-BR") return true;
+                if (choice == "en") return false;
+            }
+        }
+    } catch (...) { }
+    return PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_PORTUGUESE;
+}
 std::wstring menu_title(const Json& profile) {
     if (profile.empty())
-        return L"Escolher perfil…";
+        return portuguese_ui() ? L"Escolher perfil…" : L"Choose profile…";
     auto name = wide(profile.at("name"));
+    if (!portuguese_ui() && profile.value("builtin", false)) {
+        const auto id = profile.at("id").get<std::string>();
+        if (id == "portugues-legivel") name = L"Readable Portuguese";
+        else if (id == "conservar-nomes") name = L"Keep names";
+        else if (id == "ascii-hifen") name = L"ASCII with hyphens";
+        else if (id == "underscore-tecnico") name = L"Technical underscore";
+        else if (id == "investigar-duplicatas") name = L"Investigate duplicates";
+    }
     if (name.size() > 64)
         name.resize(64);
     if (!name.empty() && name.back() >= 0xD800 && name.back() <= 0xDBFF)
@@ -111,7 +143,7 @@ std::wstring menu_title(const Json& profile) {
         else
             safe += ch;
     }
-    return L"Visualizar — " + safe + L" (r" + std::to_wstring(profile.at("revision").get<int>()) + L")";
+    return (portuguese_ui() ? L"Visualizar — " : L"Preview — ") + safe + L" (r" + std::to_wstring(profile.at("revision").get<int>()) + L")";
 }
 std::string utf8(const std::wstring& text) {
     int count = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), text.size(), nullptr, 0,
@@ -288,7 +320,7 @@ class Command final : public IExplorerCommand, public IShellExtInit, public ICon
         }
     }
     HRESULT STDMETHODCALLTYPE GetToolTip(IShellItemArray*, LPWSTR* text) override {
-        return SHStrDupW(L"Escolher perfil e revisar alterações antes de aplicar", text);
+        return SHStrDupW(portuguese_ui() ? L"Escolher perfil e revisar alterações antes de aplicar" : L"Choose a profile and review changes before applying", text);
     }
     HRESULT STDMETHODCALLTYPE GetCanonicalName(GUID* value) override {
         if (!value)
@@ -397,7 +429,7 @@ class Command final : public IExplorerCommand, public IShellExtInit, public ICon
                 return E_OUTOFMEMORY;
             classic_actions_.clear();
             classic_actions_.push_back(Json::object());
-            if (!AppendMenuW(popup, MF_STRING, first, L"Escolher perfil…")) {
+            if (!AppendMenuW(popup, MF_STRING, first, portuguese_ui() ? L"Escolher perfil…" : L"Choose profile…")) {
                 DestroyMenu(popup);
                 return E_FAIL;
             }

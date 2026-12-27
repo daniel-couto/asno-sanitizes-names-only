@@ -16,7 +16,7 @@ internal sealed class WorkerClient
     public string WriteRequest(JsonNode content, string prefix = "request")
     {
         var bytes = Encoding.UTF8.GetBytes(NativeCore.Serialize(content));
-        if (bytes.Length > 32 * 1024 * 1024) throw new InvalidOperationException("Solicitação muito grande.");
+        if (bytes.Length > 32 * 1024 * 1024) throw new InvalidOperationException(L.T("Solicitação muito grande."));
         Directory.CreateDirectory(RequestDirectory);
         var path = Path.Combine(RequestDirectory, $"{prefix}-{Guid.NewGuid():N}.json");
         using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
@@ -37,7 +37,7 @@ internal sealed class WorkerClient
     }
     public async Task<JsonNode> RunAsync(params string[] arguments)
     {
-        if (IsRunning) throw new InvalidOperationException("Aguarde a operação em andamento.");
+        if (IsRunning) throw new InvalidOperationException(L.T("Aguarde a operação em andamento."));
         var eventName = $"Local\\ASNO.Cancel.{Guid.NewGuid():N}";
         using var signal = new EventWaitHandle(false, EventResetMode.ManualReset, eventName);
         cancellation = signal;
@@ -54,7 +54,7 @@ internal sealed class WorkerClient
         try
         {
             RunningChanged?.Invoke(true);
-            using var process = Process.Start(start) ?? throw new InvalidOperationException("Não foi possível iniciar o motor.");
+            using var process = Process.Start(start) ?? throw new InvalidOperationException(L.T("Não foi possível iniciar o motor."));
             var output = ReadOutputAsync(process.StandardOutput);
             string? failure = null;
             while (await process.StandardError.ReadLineAsync() is { } line)
@@ -70,11 +70,11 @@ internal sealed class WorkerClient
             }
             await process.WaitForExitAsync();
             var captured = await output;
-            if (captured.Exceeded) throw new InvalidOperationException("Resposta do motor excedeu o limite. O cancelamento foi solicitado sem interromper uma mutação à força.");
+            if (captured.Exceeded) throw new InvalidOperationException(L.T("Resposta do motor excedeu o limite. O cancelamento foi solicitado sem interromper uma mutação à força."));
             var text = captured.Text;
-            if (process.ExitCode != 0) throw new InvalidOperationException(failure ?? $"A operação terminou com código {process.ExitCode}. Consulte o histórico antes de tentar novamente.");
+            if (process.ExitCode != 0) throw new InvalidOperationException(failure ?? L.F("A operação terminou com código {0}. Consulte o histórico antes de tentar novamente.", process.ExitCode));
             return JsonNode.Parse(text, documentOptions: new JsonDocumentOptions { MaxDepth = 32 })
-                ?? throw new InvalidOperationException("Resposta vazia do motor.");
+                ?? throw new InvalidOperationException(L.T("Resposta vazia do motor."));
         }
         finally { cancellation = null; IsRunning = false; RunningChanged?.Invoke(false); }
     }
